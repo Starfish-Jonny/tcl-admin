@@ -1,0 +1,94 @@
+=============================================
+  TCL Admin (Supabase + Vercel) 세팅 가이드
+=============================================
+
+[ 전체 흐름 ]
+Supabase 가입 → DB 테이블 생성 → 관리자 계정 생성
+→ 코드에 키 입력 → GitHub에 올리기 → Vercel 배포
+
+=============================================
+STEP 1. Supabase 프로젝트 생성
+=============================================
+1. https://supabase.com 접속 → Sign Up (GitHub 계정 추천)
+2. New project 클릭
+   - Name: tcl-admin
+   - Database Password: 기억할 수 있는 비밀번호
+   - Region: Northeast Asia (Seoul) 선택
+3. 프로젝트 생성 완료까지 약 2분 대기
+
+=============================================
+STEP 2. DB 테이블 생성
+=============================================
+1. 좌측 메뉴 > SQL Editor 클릭
+2. supabase_setup.sql 파일 내용 전체 복사 후 붙여넣기
+3. RUN 버튼 클릭
+4. "Success" 메시지 확인
+
+=============================================
+STEP 3. API 키 확인
+=============================================
+1. 좌측 메뉴 > Settings > API
+2. 아래 두 값 복사:
+   - Project URL       → SUPABASE_URL
+   - anon public key   → SUPABASE_ANON_KEY
+
+=============================================
+STEP 4. 코드에 키 입력 (★중요)
+=============================================
+아래 두 파일에서 YOUR_SUPABASE_URL, YOUR_SUPABASE_ANON_KEY 를
+STEP 3에서 복사한 값으로 교체:
+
+  js/supabase.js
+  js/tracker.js
+
+예시:
+  const SUPABASE_URL  = 'https://abcdefgh.supabase.co';
+  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+
+=============================================
+STEP 5. 관리자 계정 생성
+=============================================
+1. Supabase > Authentication > Users
+2. Add user 클릭
+3. 이메일: pricing@tclemail.com (또는 원하는 이메일)
+4. 비밀번호: 원하는 비밀번호 설정
+   → 이 이메일/비밀번호로 관리자 페이지 로그인
+
+=============================================
+STEP 6. GitHub 업로드
+=============================================
+1. https://github.com 에서 새 저장소 생성 (예: tcl-admin)
+2. admin_supabase 폴더 내용을 저장소에 업로드
+   (GitHub Desktop 사용 권장)
+
+=============================================
+STEP 7. Vercel 배포
+=============================================
+1. https://vercel.com 접속 → GitHub 계정으로 가입
+2. Add New Project → tcl-admin 저장소 선택
+3. Deploy 클릭 (자동 완료)
+4. 배포 완료 후 URL 확인 (예: tcl-admin.vercel.app)
+
+접속 주소: https://tcl-admin.vercel.app/admin
+
+=============================================
+STEP 8. 홈페이지에 트래킹 추가
+=============================================
+홈페이지 모든 페이지 </body> 위에 추가:
+
+  <script src="https://tcl-admin.vercel.app/js/tracker.js"></script>
+
+※ tracker.js 내 SUPABASE_URL, SUPABASE_ANON_KEY 도 입력 필수
+
+=============================================
+[ 비밀번호 변경 ]
+=============================================
+Supabase > Authentication > Users > 해당 계정 클릭 > Reset Password
+
+=============================================
+[ 문제 해결 ]
+=============================================
+- 로그인 안 될 때 : Authentication > Users 에서 계정 확인
+- 데이터 안 보일 때 : SQL Editor 에서 SELECT * FROM news; 실행 확인
+- CORS 오류 : Supabase > Settings > API > CORS 설정 확인
+=============================================

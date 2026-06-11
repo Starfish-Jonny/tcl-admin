@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TCL Admin - NEWS 작성</title>
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; background: #1a2035; min-height: 100vh; position: fixed; left: 0; top: 0; }
+  .sidebar .logo { padding: 24px 20px; border-bottom: 1px solid #2a3250; }
+  .sidebar .logo h1 { color: #fff; font-size: 22px; font-weight: 800; letter-spacing: 2px; }
+  .sidebar .logo p { color: #8892b0; font-size: 11px; margin-top: 2px; }
+  .sidebar nav { padding: 16px 0; }
+  .sidebar nav a { display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #8892b0; text-decoration: none; font-size: 14px; transition: all .2s; }
+  .sidebar nav a:hover, .sidebar nav a.active { color: #fff; background: #2a3250; border-left: 3px solid #1565c0; }
+  .sidebar nav .menu-title { padding: 16px 20px 6px; color: #4a5568; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+  .sidebar .logout { position: absolute; bottom: 0; width: 100%; padding: 14px 20px; border-top: 1px solid #2a3250; }
+  .sidebar .logout a { color: #8892b0; font-size: 13px; cursor: pointer; }
+  .sidebar .logout a:hover { color: #fff; }
+  .main { margin-left: 220px; flex: 1; padding: 28px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .page-header h2 { font-size: 22px; color: #1a2035; font-weight: 700; }
+  .form-box { background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .form-group { margin-bottom: 20px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 700; color: #444; margin-bottom: 8px; }
+  .form-group input[type=text] { width: 100%; padding: 11px 14px; border: 1.5px solid #ddd; border-radius: 7px; font-size: 14px; outline: none; }
+  .form-group input[type=text]:focus { border-color: #1565c0; }
+  .check-label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #555; cursor: pointer; }
+  #editor-container { border: 1.5px solid #ddd; border-radius: 7px; overflow: hidden; }
+  .ql-toolbar { border: none !important; border-bottom: 1.5px solid #ddd !important; }
+  .ql-container { border: none !important; font-size: 14px; min-height: 300px; }
+  .btn-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+  .btn { padding: 10px 24px; border-radius: 7px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; }
+  .btn-primary { background: #1565c0; color: #fff; }
+  .btn-primary:hover { background: #0d47a1; }
+  .btn-cancel { background: #f5f5f5; color: #555; border: 1.5px solid #ddd; }
+</style>
+</head>
+<body>
+<div class="sidebar">
+  <div class="logo"><h1>TCL</h1><p>Admin Panel</p></div>
+  <nav>
+    <div class="menu-title">SUPPORT</div>
+    <a href="./index.html" class="active">📋 NEWS 게시판</a>
+    <div class="menu-title">통계</div>
+    <a href="../dashboard.html">📊 방문자통계</a>
+  </nav>
+  <div class="logout"><a onclick="logout()">🚪 로그아웃</a></div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <h2 id="page-title">NEWS - [글쓰기]</h2>
+  </div>
+  <div class="form-box">
+    <div class="form-group">
+      <label>제목</label>
+      <input type="text" id="title" placeholder="제목을 입력하세요">
+    </div>
+    <div class="form-group">
+      <label class="check-label">
+        <input type="checkbox" id="is_notice"> 공지사항으로 등록
+      </label>
+    </div>
+    <div class="form-group">
+      <label>내용</label>
+      <div id="editor-container"><div id="editor"></div></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-cancel" onclick="location.href='./index.html'">목록으로</button>
+      <button class="btn btn-primary" onclick="save()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { supabase } from '../js/supabase.js';
+
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) { location.href = '../login.html'; }
+
+  const quill = new Quill('#editor', {
+    theme: 'snow',
+    modules: { toolbar: [[{header:[1,2,3,false]}],['bold','italic','underline','strike'],[{color:[]},{background:[]}],[{list:'ordered'},{list:'bullet'}],['link','image'],['clean']] }
+  });
+
+  const editId = new URLSearchParams(location.search).get('id');
+  if (editId) {
+    document.getElementById('page-title').textContent = 'NEWS - [수정]';
+    const { data } = await supabase.from('news').select('*').eq('id', editId).single();
+    if (data) {
+      document.getElementById('title').value = data.title;
+      document.getElementById('is_notice').checked = data.is_notice;
+      quill.root.innerHTML = data.content || '';
+    }
+  }
+
+  window.save = async function() {
+    const title    = document.getElementById('title').value.trim();
+    const content  = quill.root.innerHTML;
+    const is_notice = document.getElementById('is_notice').checked;
+    if (!title) { alert('제목을 입력하세요.'); return; }
+
+    let error;
+    if (editId) {
+      ({ error } = await supabase.from('news').update({ title, content, is_notice, updated_at: new Date().toISOString() }).eq('id', editId));
+    } else {
+      ({ error } = await supabase.from('news').insert({ title, content, is_notice, author: session.user.email.split('@')[0] }));
+    }
+
+    if (error) { alert('오류: ' + error.message); return; }
+    alert(editId ? '수정되었습니다.' : '저장되었습니다.');
+    location.href = './index.html';
+  };
+
+  window.logout = async function() {
+    await supabase.auth.signOut();
+    location.href = '../login.html';
+  };
+</script>
+</body>
+</html>
